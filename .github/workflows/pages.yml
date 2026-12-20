@@ -1,0 +1,56 @@
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'crates/stream-deck-plugin/bundle/images/**'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'crates/stream-deck-plugin/bundle/images/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build static site
+        run: |
+          mkdir -p target/pages/assets
+          cp site/index.html site/styles.css target/pages/
+          images=crates/stream-deck-plugin/bundle/images
+          cp "$images/warm-project-timer.png" target/pages/assets/project-timer.png
+          cp "$images/warm-project-key@2x.png" target/pages/assets/focus-key.png
+          cp "$images/toggl-focus-key@2x.svg" target/pages/assets/toggl-key.svg
+      - uses: actions/upload-pages-artifact@v5.0.1
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: target/pages
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/deploy-pages@v5.0.1
+        id: deployment
