@@ -1,0 +1,11 @@
+[package]
+name = "macropad-time-tracker-openaction"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+macropad-time-tracker-core = { path = "../core" }
+openaction.workspace = true
+serde.workspace = true
+tokio.workspace = true

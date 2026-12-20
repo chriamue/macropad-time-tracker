@@ -1,0 +1,71 @@
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
+
+use openaction::{Action, Instance, OpenActionResult, async_trait, get_instance};
+use tokio::{sync::Mutex, time};
+
+use crate::{KeyStyle, TimerSettings, timer_key::TimerKey};
+
+/// A local focus timer action for an OpenAction-compatible keypad.
+#[derive(Clone)]
+pub struct TimerAction<S> {
+    style: S,
+    keys: Arc<Mutex<HashMap<String, TimerKey>>>,
+}
+
+#[async_trait]
+impl<S: KeyStyle> Action for TimerAction<S> {
+    const UUID: &'static str = S::UUID;
+    type Settings = TimerSettings;
+
+    async fn will_appear(&self, instance: &Instance, _: &Self::Settings) -> OpenActionResult<()> {
+        let mut keys = self.keys.lock().await;
+        let key = keys.entry(instance.instance_id.clone()).or_default();
+        key.invalidate_display();
+        key.render(instance, &self.style, SystemTime::now()).await
+    }
+
+    async fn key_down(
+        &self,
+        instance: &Instance,
+        settings: &Self::Settings,
+    ) -> OpenActionResult<()> {
+        let mut keys = self.keys.lock().await;
+        let key = keys.entry(instance.instance_id.clone()).or_default();
+        let now = SystemTime::now();
+        key.press(now, &instance.instance_id, settings);
+        key.render(instance, &self.style, now).await
+    }
+}
+
+impl<S: KeyStyle> TimerAction<S> {
+    pub fn new(style: S) -> Self {
+        Self {
+            style,
+            keys: Arc::default(),
+        }
+    }
+
+    /// Drives the timers and redraws visible keys alongside the OpenAction event loop.
+    pub async fn refresh_keys(&self) -> OpenActionResult<()> {
+        let mut refresh = time::interval(Duration::from_millis(100));
+        refresh.set_missed_tick_behavior(time::MissedTickBehavior::Skip);
+        loop {
+            refresh.tick().await;
+            let now = SystemTime::now();
+            let mut keys = self.keys.lock().await;
+            for (id, key) in keys.iter_mut() {
+                key.advance(now, id);
+                if let Some(instance) = get_instance(id.clone()).await {
+                    key.render(&instance, &self.style, now).await?;
+                } else {
+                    key.invalidate_display();
+                }
+            }
+            keys.retain(|_, key| !key.can_discard());
+        }
+    }
+}
