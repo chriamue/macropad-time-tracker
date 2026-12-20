@@ -17,15 +17,38 @@ impl KeyStyle for StreamDeckKey {
     fn display(&self, face: TimerFace) -> KeyDisplay {
         let (title, state) = match face {
             TimerFace::Idle => ("Focus".into(), 0),
+            TimerFace::Starting => ("Starting…".into(), 0),
+            TimerFace::StartFailed => ("Start failed".into(), 0),
             TimerFace::Running { remaining } => {
                 let seconds = remaining.as_secs() + u64::from(remaining.subsec_nanos() != 0);
                 (format!("{:02}:{:02}", seconds / 60, seconds % 60), 0)
             }
+            TimerFace::Stopping => ("Stopping…".into(), 0),
+            TimerFace::StopFailed => ("Retry stop".into(), 0),
             TimerFace::Alerting { elapsed } => {
                 let bright = (elapsed.as_millis() / 500).is_multiple_of(2);
                 ("Done".into(), u16::from(bright))
             }
         };
         KeyDisplay { title, state }
+    }
+}
+
+#[cfg(feature = "toggl")]
+#[derive(Clone, Copy)]
+pub(crate) struct TogglKey;
+
+#[cfg(feature = "toggl")]
+impl KeyStyle for TogglKey {
+    const UUID: &'static str = "io.github.chriamue.macropad-time-tracker.toggl-timer";
+
+    fn display(&self, face: TimerFace) -> KeyDisplay {
+        if matches!(face, TimerFace::Idle) {
+            return KeyDisplay {
+                title: "Toggl".into(),
+                state: 0,
+            };
+        }
+        StreamDeckKey.display(face)
     }
 }

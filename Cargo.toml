@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/core", "crates/openaction", "crates/stream-deck-plugin"]
+members = ["crates/core", "crates/openaction", "crates/stream-deck-plugin", "crates/toggl"]
 resolver = "3"
 
 [workspace.package]

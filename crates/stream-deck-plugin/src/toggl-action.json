@@ -1,0 +1,15 @@
+{
+  "UUID": "io.github.chriamue.macropad-time-tracker.toggl-timer",
+  "Name": "Toggl Focus Timer",
+  "Tooltip": "Start or stop a timer in Toggl Focus.",
+  "Icon": "images/toggl-focus-action",
+  "Controllers": ["Keypad"],
+  "PropertyInspectorPath": "inspector.html",
+  "DisableAutomaticStates": true,
+  "SupportedInMultiActions": false,
+  "UserTitleEnabled": false,
+  "States": [
+    { "Image": "images/toggl-focus-key", "Title": "Toggl", "TitleAlignment": "bottom" },
+    { "Image": "images/alert", "Title": "Done", "TitleAlignment": "bottom" }
+  ]
+}

@@ -6,11 +6,12 @@ test:
 
 plugin_dir := "target/streamdeck/io.github.chriamue.macropad-time-tracker.sdPlugin"
 
-bundle:
-    cargo build --locked --release --target-dir target --package macropad-stream-deck-plugin
+bundle features="":
+    cargo build --locked --release --target-dir target --package macropad-stream-deck-plugin --features '{{features}}'
     mkdir -p "{{plugin_dir}}/bin"
     cp -R crates/stream-deck-plugin/bundle/. "{{plugin_dir}}"
     cp target/release/macropad-stream-deck-plugin "{{plugin_dir}}/bin/"
+    "{{plugin_dir}}/bin/macropad-stream-deck-plugin" --print-manifest > "{{plugin_dir}}/manifest.json"
 
 [private]
 require-macos:
@@ -20,7 +21,7 @@ require-macos:
         exit 1
     fi
 
-install: require-macos bundle
+install features="toggl": require-macos (bundle features)
     #!/bin/sh
     set -eu
     bundle_path="$PWD/{{plugin_dir}}"

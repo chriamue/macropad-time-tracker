@@ -1,24 +1,55 @@
 use std::{
     collections::HashMap,
+    convert::Infallible,
     sync::Arc,
     time::{Duration, SystemTime},
 };
 
+use macropad_time_tracker_core::{EntryId, ProjectId, TrackingEffect, TrackingProvider};
 use openaction::{Action, Instance, OpenActionResult, async_trait, get_instance};
 use serde_json::{Value, json};
 use tokio::{sync::Mutex, time};
 
 use crate::{KeyStyle, TimerSettings, timer_key::TimerKey};
 
-/// A local focus timer action for an OpenAction-compatible keypad.
-#[derive(Clone)]
-pub struct TimerAction<S> {
+/// A focus timer action for an OpenAction-compatible keypad.
+pub struct TimerAction<S, P = LocalTracking> {
     style: S,
+    provider: Arc<P>,
     keys: Arc<Mutex<HashMap<String, TimerKey>>>,
 }
 
+pub struct LocalTracking;
+
+impl TrackingProvider for LocalTracking {
+    type Error = Infallible;
+
+    async fn start(
+        &self,
+        project: ProjectId,
+        _: String,
+        _: SystemTime,
+    ) -> Result<EntryId, Self::Error> {
+        Ok(EntryId(project.0))
+    }
+
+    async fn stop(&self, _: &EntryId) -> Result<(), Self::Error> {
+        Ok(())
+    }
+}
+
+impl<S: Clone, P> Clone for TimerAction<S, P> {
+    fn clone(&self) -> Self {
+        Self {
+            style: self.style.clone(),
+            provider: Arc::clone(&self.provider),
+            keys: Arc::clone(&self.keys),
+        }
+    }
+}
+
 #[async_trait]
-impl<S: KeyStyle> Action for TimerAction<S> {
+impl<S: KeyStyle, P: TrackingProvider> Action for TimerAction<S, P> {
     const UUID: &'static str = S::UUID;
     type Settings = TimerSettings;
 
@@ -83,17 +114,58 @@ impl<S: KeyStyle> Action for TimerAction<S> {
         let key = keys.entry(instance.instance_id.clone()).or_default();
         let now = SystemTime::now();
         key.configure(&self.style, settings);
-        key.press(now, &instance.instance_id, settings);
+        if let Some(effect) = key.press(now, &instance.instance_id, settings) {
+            let description = settings
+                .focus_title
+                .clone()
+                .unwrap_or_else(|| "Focus".into());
+            self.dispatch(&instance.instance_id, effect, description, now);
+        }
         key.render(instance, &self.style, now).await
     }
 }
 
 impl<S: KeyStyle> TimerAction<S> {
     pub fn new(style: S) -> Self {
+        Self::with_provider(style, LocalTracking)
+    }
+}
+
+impl<S: KeyStyle, P: TrackingProvider> TimerAction<S, P> {
+    pub fn with_provider(style: S, provider: P) -> Self {
         Self {
             style,
+            provider: Arc::new(provider),
             keys: Arc::default(),
         }
+    }
+
+    fn dispatch(&self, key_id: &str, effect: TrackingEffect, description: String, now: SystemTime) {
+        let keys = Arc::clone(&self.keys);
+        let provider = Arc::clone(&self.provider);
+        let key_id = key_id.to_owned();
+        tokio::spawn(async move {
+            match effect {
+                TrackingEffect::Start(project) => {
+                    let result = provider.start(project, description, now).await;
+                    if let Err(error) = &result {
+                        eprintln!("Could not start tracking: {error}");
+                    }
+                    if let Some(key) = keys.lock().await.get_mut(&key_id) {
+                        key.confirm_start(result.ok(), now);
+                    }
+                }
+                TrackingEffect::Stop(entry) => {
+                    let result = provider.stop(&entry).await;
+                    if let Err(error) = &result {
+                        eprintln!("Could not stop tracking: {error}");
+                    }
+                    if let Some(key) = keys.lock().await.get_mut(&key_id) {
+                        key.confirm_stop(entry, result.is_ok());
+                    }
+                }
+            }
+        });
     }
 
     /// Drives the timers and redraws visible keys alongside the OpenAction event loop.
@@ -105,7 +177,9 @@ impl<S: KeyStyle> TimerAction<S> {
             let now = SystemTime::now();
             let mut keys = self.keys.lock().await;
             for (id, key) in keys.iter_mut() {
-                key.advance(now, id);
+                if let Some(effect) = key.advance(now) {
+                    self.dispatch(id, effect, String::new(), now);
+                }
                 if let Some(instance) = get_instance(id.clone()).await {
                     key.render(&instance, &self.style, now).await?;
                 } else {

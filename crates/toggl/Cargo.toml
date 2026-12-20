@@ -1,0 +1,13 @@
+[package]
+name = "macropad-time-tracker-toggl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+macropad-time-tracker-core = { path = "../core" }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true

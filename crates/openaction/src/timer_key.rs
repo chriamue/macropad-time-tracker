@@ -14,6 +14,7 @@ use crate::{KeyDisplay, KeyStyle, TimerFace, TimerSettings};
 pub(crate) struct TimerKey {
     session: FocusSession,
     display: Option<KeyDisplay>,
+    tracking_failed: bool,
     focus_background: Option<String>,
     focus_background_image: Option<String>,
     focus_title: Option<String>,
@@ -47,41 +48,69 @@ impl TimerKey {
         self.display.is_none() && matches!(self.session.state(), SessionState::Idle)
     }
 
-    pub(crate) fn press(&mut self, now: SystemTime, key_id: &str, settings: &TimerSettings) {
-        self.advance(now, key_id);
+    pub(crate) fn press(
+        &mut self,
+        now: SystemTime,
+        key_id: &str,
+        settings: &TimerSettings,
+    ) -> Option<TrackingEffect> {
+        if let Some(effect) = self.advance(now) {
+            return Some(effect);
+        }
         let event = match self.session.state() {
             SessionState::Idle => SessionEvent::Start {
-                project: ProjectId(key_id.to_owned()),
+                project: ProjectId(
+                    settings
+                        .tracking_project
+                        .as_deref()
+                        .unwrap_or(key_id)
+                        .into(),
+                ),
                 focus_duration: settings.focus_duration(),
                 alert_duration: settings.alert_duration(),
             },
             SessionState::Running { entry, .. } => SessionEvent::Pause {
                 entry: entry.clone(),
             },
-            _ => return,
+            SessionState::Stopping { entry, .. } if self.tracking_failed => {
+                self.tracking_failed = false;
+                return Some(TrackingEffect::Stop(entry.clone()));
+            }
+            _ => return None,
         };
-        self.apply(event, now, key_id);
+        self.tracking_failed = false;
+        self.apply(event)
     }
 
-    fn apply(&mut self, event: SessionEvent, now: SystemTime, key_id: &str) {
-        let result = self.session.transition(event).and_then(|effect| {
-            // This prototype acknowledges tracking locally. No provider entry is created.
-            let confirmation = match effect {
-                Some(TrackingEffect::Start(_)) => SessionEvent::Started {
-                    entry: EntryId(key_id.to_owned()),
-                    started_at: now,
-                },
-                Some(TrackingEffect::Stop(entry)) => SessionEvent::Stopped { entry, at: now },
-                None => return Ok(()),
-            };
-            self.session.transition(confirmation).map(|_| ())
-        });
-        if let Err(error) = result {
-            eprintln!("Focus timer transition failed: {error}");
+    fn apply(&mut self, event: SessionEvent) -> Option<TrackingEffect> {
+        match self.session.transition(event) {
+            Ok(effect) => effect,
+            Err(error) => {
+                eprintln!("Focus timer transition failed: {error}");
+                None
+            }
         }
     }
 
-    pub(crate) fn advance(&mut self, now: SystemTime, key_id: &str) {
+    pub(crate) fn confirm_start(&mut self, entry: Option<EntryId>, started_at: SystemTime) {
+        self.tracking_failed = entry.is_none();
+        self.apply(match entry {
+            Some(entry) => SessionEvent::Started { entry, started_at },
+            None => SessionEvent::StartRejected,
+        });
+    }
+
+    pub(crate) fn confirm_stop(&mut self, entry: EntryId, stopped: bool) {
+        self.tracking_failed = !stopped;
+        if stopped {
+            self.apply(SessionEvent::Stopped {
+                entry,
+                at: SystemTime::now(),
+            });
+        }
+    }
+
+    pub(crate) fn advance(&mut self, now: SystemTime) -> Option<TrackingEffect> {
         let event = match self.session.state() {
             SessionState::Running {
                 entry,
@@ -100,9 +129,9 @@ impl TimerKey {
                 entry: entry.clone(),
                 at: now,
             },
-            _ => return,
+            _ => return None,
         };
-        self.apply(event, now, key_id);
+        self.apply(event)
     }
 
     pub(crate) async fn render(
@@ -122,10 +151,14 @@ impl TimerKey {
             SessionState::Alerting { started_at, .. } => TimerFace::Alerting {
                 elapsed: elapsed(*started_at, now),
             },
-            _ => TimerFace::Idle,
+            SessionState::Idle if self.tracking_failed => TimerFace::StartFailed,
+            SessionState::Idle => TimerFace::Idle,
+            SessionState::Starting { .. } => TimerFace::Starting,
+            SessionState::Stopping { .. } if self.tracking_failed => TimerFace::StopFailed,
+            SessionState::Stopping { .. } => TimerFace::Stopping,
         };
         let idle = matches!(&face, TimerFace::Idle);
-        let show_focus_background = idle || matches!(&face, TimerFace::Running { .. });
+        let show_focus_background = !matches!(&face, TimerFace::Alerting { .. });
         let mut display = style.display(face);
         if idle
             && let Some(title) = self
@@ -174,4 +207,39 @@ impl TimerKey {
 
 fn elapsed(started_at: SystemTime, now: SystemTime) -> Duration {
     now.duration_since(started_at).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_expiry_stop_stays_bound_to_the_same_entry_until_retry() {
+        let mut key = TimerKey::default();
+        let settings = TimerSettings::default();
+        let started_at = SystemTime::UNIX_EPOCH;
+        let expiry = started_at + settings.focus_duration();
+        let entry = EntryId("123/456".into());
+
+        assert!(matches!(
+            key.press(started_at, "key", &settings),
+            Some(TrackingEffect::Start(_))
+        ));
+        key.confirm_start(Some(entry.clone()), started_at);
+        assert_eq!(
+            key.advance(expiry),
+            Some(TrackingEffect::Stop(entry.clone()))
+        );
+        assert_eq!(key.press(expiry, "key", &settings), None);
+
+        key.confirm_stop(entry.clone(), false);
+        assert_eq!(key.advance(expiry), None);
+        assert_eq!(
+            key.press(expiry, "key", &settings),
+            Some(TrackingEffect::Stop(entry.clone()))
+        );
+        key.confirm_stop(entry, true);
+
+        assert!(matches!(key.session.state(), SessionState::Alerting { .. }));
+    }
 }

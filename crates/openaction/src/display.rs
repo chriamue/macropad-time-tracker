@@ -19,7 +19,11 @@ pub trait KeyStyle: Send + Sync + 'static {
 
 pub enum TimerFace {
     Idle,
+    Starting,
+    StartFailed,
     Running { remaining: Duration },
+    Stopping,
+    StopFailed,
     Alerting { elapsed: Duration },
 }
 

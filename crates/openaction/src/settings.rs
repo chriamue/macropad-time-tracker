@@ -10,6 +10,7 @@ pub struct TimerSettings {
     pub(crate) focus_background: Option<String>,
     pub(crate) focus_background_image: Option<String>,
     pub(crate) focus_title: Option<String>,
+    pub(crate) tracking_project: Option<String>,
 }
 
 impl Default for TimerSettings {
@@ -20,6 +21,7 @@ impl Default for TimerSettings {
             focus_background: Some("#453930".into()),
             focus_background_image: None,
             focus_title: None,
+            tracking_project: None,
         }
     }
 }
