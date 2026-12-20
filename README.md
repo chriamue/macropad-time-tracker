@@ -2,11 +2,21 @@
 
 [![Build and test](https://github.com/chriamue/macropad-time-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/chriamue/macropad-time-tracker/actions/workflows/ci.yml)
 
-A Rust project for tracking Toggl Track projects from a Stream Deck. The planned plugin assigns a project and focus duration to each key. A press starts tracking, the key displays the remaining time, and the plugin requests a stop when the timer expires. Breaks are self-paced. A new session starts with another press.
+A local focus timer for Stream Deck, written in Rust. Each key can start and stop its own countdown and play a brief animation at expiry. Tracking time against Toggl Track projects is planned.
+
+![Two Focus Timer keys using the bundled folder-and-clock artwork. The idle key shows “My task” and the running key shows 24:50.](macropad-workspace/images/focus-timer-preview.png)
 
 ## Project status
 
-The workspace currently contains the [core crate](crates/core). Its session state machine handles start confirmation, manual pauses, timer expiry, and stop confirmation. The Toggl Track adapter, Stream Deck adapter, and installable plugin are planned.
+The [core crate](crates/core) implements the session state machine. The [OpenAction adapter](crates/openaction) connects it to key events, settings, and timer updates. The [Stream Deck plugin](crates/stream-deck-plugin) supplies the key appearance, executable, and macOS bundle. Another OpenAction host can reuse the timer action with its own key appearance and package.
+
+The prototype acknowledges start and stop events locally. Account setup, project selection, remote time entries, and recovery after a plugin restart are pending.
+
+## Stream Deck prototype
+
+The plugin adds one **Focus Timer** action. The **Focus title** setting labels the idle key and defaults to **Focus**. The **Focus duration** field accepts entries like `25m`, `1h 30m`, or `45s`. Alert duration is entered in seconds. The defaults are 25 minutes and 3 seconds. The **Focus background** color picker changes the background behind the title and countdown. A press starts the countdown, a second press stops it early, and expiry animates the key before it returns to idle. Duration changes apply to the next session.
+
+The development bundle targets macOS 13 or later with Stream Deck 7.1 or later. `just bundle` builds the plugin directory under `target/streamdeck`. `just install` builds and copies the files into the [Stream Deck plugins folder](https://help.elgato.com/hc/en-us/articles/11434818801293-Elgato-Stream-Deck-How-to-Uninstall-Stream-Deck-Plugins). Restart Stream Deck after installation or an update, then add **Focus Timer** to a key.
 
 ## Development
 
@@ -37,9 +47,10 @@ The design notes are an Obsidian vault. Open the `macropad-workspace` folder as 
 |---|---|
 | [Project concept](macropad-workspace/Macropad%20Time%20Tracker.md) | Scope and quality goals |
 | [Proposed outcome](macropad-workspace/Proposed%20Outcome.md) | Behavior from a key press through timer expiry |
+| [Architecture](macropad-workspace/Architecture.md) | Current crate boundaries and how the local timer runs |
 | [Session state machine](macropad-workspace/Session%20State%20Machine.md) | Session states and transition rules |
-| [Tracking flow](macropad-workspace/Tracking%20Flow.md) | Token setup, project selection, and start and stop requests |
-| [Toggl Track](macropad-workspace/Toggl%20Track.md) and [Stream Deck plugins](macropad-workspace/Stream%20Deck%20Plugins.md) | Proposed use of the provider API and plugin SDK |
+| [Stream Deck plugin](macropad-workspace/Stream%20Deck%20Plugins.md) | Bundle, key settings, and supported events |
+| [Toggl Track](macropad-workspace/Toggl%20Track.md) and [Tracking flow](macropad-workspace/Tracking%20Flow.md) | Planned account setup, project selection, and time entry operations |
 
 ## License
 
