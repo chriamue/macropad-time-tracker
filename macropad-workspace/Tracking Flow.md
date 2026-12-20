@@ -9,7 +9,7 @@ related:
 ---
 # Tracking Flow
 
-The property inspector accepts a personal Toggl Track API token during account setup. Each key has its own workspace, project, and focus duration.
+The property inspector accepts a personal Toggl Track API token during account setup. Each key has its own workspace, project, focus duration, and alert duration.
 
 ```mermaid
 sequenceDiagram
@@ -24,16 +24,23 @@ sequenceDiagram
     P->>T: List workspaces and projects via Toggl adapter
     T-->>P: Available choices
     P-->>UI: Populate selectors
-    UI->>P: Save workspace, project, and duration for key
+    UI->>P: Save workspace, project, focus duration, and alert duration
     UI->>P: Press configured key
-    P->>S: Request start for project and duration
+    P->>S: Request start with project and both durations
     S->>T: Create running entry via Toggl adapter
     T-->>S: Entry ID and start time
     S-->>P: Running with local deadline
     P-->>UI: Display remaining time
     Note over UI,S: Local deadline expires or active key is pressed
     S->>T: Stop the same entry via Toggl adapter
-    alt Stop confirmed
+    alt Stop after focus expiry confirmed
+        T-->>S: Stopped entry
+        S-->>P: Alerting for configured duration
+        P-->>UI: Play alert animation
+        Note over S: Local alert duration elapses
+        S-->>P: Idle
+        P-->>UI: Display project label
+    else Manual stop confirmed
         T-->>S: Stopped entry
         S-->>P: Idle
         P-->>UI: Display project label
