@@ -11,14 +11,22 @@ pub enum SessionState {
     Idle,
     Starting {
         focus_duration: Duration,
+        alert_duration: Duration,
     },
     Running {
         entry: EntryId,
         started_at: SystemTime,
         focus_duration: Duration,
+        alert_duration: Duration,
     },
     Stopping {
         entry: EntryId,
+        alert_duration: Option<Duration>,
+    },
+    Alerting {
+        entry: EntryId,
+        started_at: SystemTime,
+        duration: Duration,
     },
 }
 
@@ -27,6 +35,7 @@ pub enum SessionEvent {
     Start {
         project: ProjectId,
         focus_duration: Duration,
+        alert_duration: Duration,
     },
     Started {
         entry: EntryId,
@@ -42,6 +51,11 @@ pub enum SessionEvent {
     },
     Stopped {
         entry: EntryId,
+        at: SystemTime,
+    },
+    AlertElapsed {
+        entry: EntryId,
+        at: SystemTime,
     },
 }
 
@@ -51,6 +65,8 @@ pub enum TransitionError {
     InvalidTransition,
     #[error("focus duration must be greater than zero")]
     ZeroFocusDuration,
+    #[error("alert duration must be greater than zero")]
+    ZeroAlertDuration,
 }
 
 pub trait StateMachine {
@@ -93,18 +109,31 @@ impl StateMachine for FocusSession {
             Event::Start {
                 project,
                 focus_duration,
+                alert_duration,
             } => {
-                if matches!(self.state, State::Idle) && focus_duration.is_zero() {
-                    return Err(TransitionError::ZeroFocusDuration);
+                if matches!(self.state, State::Idle) {
+                    if focus_duration.is_zero() {
+                        return Err(TransitionError::ZeroFocusDuration);
+                    }
+                    if alert_duration.is_zero() {
+                        return Err(TransitionError::ZeroAlertDuration);
+                    }
                 }
                 (
                     Transition::Start,
-                    State::Starting { focus_duration },
+                    State::Starting {
+                        focus_duration,
+                        alert_duration,
+                    },
                     Some(TrackingEffect::Start(project)),
                 )
             }
             Event::Started { entry, started_at } => {
-                let State::Starting { focus_duration } = self.state else {
+                let State::Starting {
+                    focus_duration,
+                    alert_duration,
+                } = self.state
+                else {
                     return Err(TransitionError::InvalidTransition);
                 };
                 (
@@ -113,6 +142,7 @@ impl StateMachine for FocusSession {
                         entry,
                         started_at,
                         focus_duration,
+                        alert_duration,
                     },
                     None,
                 )
@@ -123,6 +153,7 @@ impl StateMachine for FocusSession {
                     entry: ref active_entry,
                     started_at,
                     focus_duration,
+                    alert_duration,
                 } = self.state
                 else {
                     return Err(TransitionError::InvalidTransition);
@@ -130,25 +161,51 @@ impl StateMachine for FocusSession {
                 if active_entry != entry {
                     return Err(TransitionError::InvalidTransition);
                 }
-                if let Event::TimerElapsed { at, .. } = event
-                    && !at
-                        .duration_since(started_at)
-                        .is_ok_and(|elapsed| elapsed >= focus_duration)
-                {
-                    return Err(TransitionError::InvalidTransition);
-                }
+                let alert_duration = if let Event::TimerElapsed { at, .. } = event {
+                    if !has_elapsed(started_at, focus_duration, at) {
+                        return Err(TransitionError::InvalidTransition);
+                    }
+                    Some(alert_duration)
+                } else {
+                    None
+                };
                 (
                     Transition::Stop,
                     State::Stopping {
                         entry: entry.clone(),
+                        alert_duration,
                     },
                     Some(TrackingEffect::Stop(entry.clone())),
                 )
             }
-            Event::Stopped { entry } if matches!(&self.state, State::Stopping { entry: pending } if *pending == entry) => {
-                (Transition::Stopped, State::Idle, None)
+            Event::Stopped { entry, at } => match &self.state {
+                State::Stopping {
+                    entry: pending,
+                    alert_duration,
+                } if *pending == entry => match alert_duration {
+                    Some(duration) => (
+                        Transition::StoppedAfterExpiry,
+                        State::Alerting {
+                            entry,
+                            started_at: at,
+                            duration: *duration,
+                        },
+                        None,
+                    ),
+                    None => (Transition::Stopped, State::Idle, None),
+                },
+                _ => return Err(TransitionError::InvalidTransition),
+            },
+            Event::AlertElapsed { entry, at }
+                if matches!(
+                    &self.state,
+                    State::Alerting { entry: active, started_at, duration }
+                        if *active == entry && has_elapsed(*started_at, *duration, at)
+                ) =>
+            {
+                (Transition::AlertElapsed, State::Idle, None)
             }
-            Event::Stopped { .. } => return Err(TransitionError::InvalidTransition),
+            Event::AlertElapsed { .. } => return Err(TransitionError::InvalidTransition),
         };
 
         let from = self.lifecycle.current_state();
@@ -159,4 +216,9 @@ impl StateMachine for FocusSession {
         tracing::debug!(?from, to = ?self.lifecycle.current_state(), "focus session transitioned");
         Ok(effect)
     }
+}
+
+fn has_elapsed(started_at: SystemTime, duration: Duration, at: SystemTime) -> bool {
+    at.duration_since(started_at)
+        .is_ok_and(|elapsed| elapsed >= duration)
 }

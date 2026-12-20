@@ -6,10 +6,11 @@ use macropad_time_tracker_core::{
 };
 
 #[test]
-fn tracking_returns_to_idle_after_a_manual_pause_or_timer_expiry_is_confirmed() {
+fn timer_expiry_shows_a_timed_alert_and_manual_pause_goes_idle() {
     let mut session = FocusSession::default();
     let project = ProjectId("project".into());
     let focus_duration = Duration::from_secs(60);
+    let alert_duration = Duration::from_secs(3);
 
     for (entry, automatic) in [
         (EntryId("first".into()), true),
@@ -19,6 +20,7 @@ fn tracking_returns_to_idle_after_a_manual_pause_or_timer_expiry_is_confirmed() 
             session.transition(SessionEvent::Start {
                 project: project.clone(),
                 focus_duration,
+                alert_duration,
             }),
             Ok(Some(TrackingEffect::Start(project.clone())))
         );
@@ -54,7 +56,8 @@ fn tracking_returns_to_idle_after_a_manual_pause_or_timer_expiry_is_confirmed() 
         assert_eq!(
             session.state(),
             &SessionState::Stopping {
-                entry: entry.clone()
+                entry: entry.clone(),
+                alert_duration: automatic.then_some(alert_duration),
             }
         );
         assert_eq!(
@@ -63,10 +66,46 @@ fn tracking_returns_to_idle_after_a_manual_pause_or_timer_expiry_is_confirmed() 
             }),
             Err(TransitionError::InvalidTransition)
         );
+        let stopped_at = UNIX_EPOCH + Duration::from_secs(if automatic { 61 } else { 30 });
         assert_eq!(
-            session.transition(SessionEvent::Stopped { entry }),
+            session.transition(SessionEvent::Stopped {
+                entry: entry.clone(),
+                at: stopped_at
+            }),
             Ok(None)
         );
+        if automatic {
+            assert_eq!(
+                session.state(),
+                &SessionState::Alerting {
+                    entry: entry.clone(),
+                    started_at: stopped_at,
+                    duration: alert_duration,
+                }
+            );
+            assert_eq!(
+                session.transition(SessionEvent::Start {
+                    project: project.clone(),
+                    focus_duration,
+                    alert_duration,
+                }),
+                Err(TransitionError::InvalidTransition)
+            );
+            assert_eq!(
+                session.transition(SessionEvent::AlertElapsed {
+                    entry: entry.clone(),
+                    at: stopped_at + Duration::from_secs(2),
+                }),
+                Err(TransitionError::InvalidTransition)
+            );
+            assert_eq!(
+                session.transition(SessionEvent::AlertElapsed {
+                    entry,
+                    at: stopped_at + alert_duration,
+                }),
+                Ok(None)
+            );
+        }
         assert_eq!(session.state(), &SessionState::Idle);
     }
 }
