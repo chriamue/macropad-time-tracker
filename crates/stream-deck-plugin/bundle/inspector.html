@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Focus Timer</title>
+  <style>
+    :root { color-scheme: dark; font: 13px system-ui, sans-serif; }
+    fieldset { display: grid; gap: 8px; border: 0; padding: 4px; }
+    label { display: grid; grid-template-columns: 1fr 7em; align-items: center; gap: 8px; }
+    input { font: inherit; }
+    .hint { margin: -4px 0 0; color: #bdbdbd; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <fieldset id="settings" disabled>
+    <label>Focus title
+      <input id="focusTitle" type="text" placeholder="Focus">
+    </label>
+    <label>Focus duration
+      <input id="focusDuration" type="text" value="25m" aria-describedby="focusHint" required>
+    </label>
+    <p id="focusHint" class="hint">Examples: 25m, 1h 30m, 45s</p>
+    <label>Alert duration (seconds)
+      <input id="alertSeconds" type="number" min="1" max="60" step="1" value="3" required>
+    </label>
+    <label>Focus background
+      <input id="focusBackground" type="color" value="#453930">
+    </label>
+  </fieldset>
+  <script>
+    function parseFocusDuration(value) {
+      const units = /^(?:(\d+)\s*(?:hours?|hrs?|h)\s*)?(?:(\d+)\s*(?:minutes?|mins?|m)\s*)?(?:(\d+)\s*(?:seconds?|secs?|s))?$/i;
+      const match = units.exec(value.trim());
+      if (!match) return null;
+      const [, hours = 0, minutes = 0, seconds = 0] = match;
+      const total = Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
+      return total >= 1 && total <= 86400 ? total : null;
+    }
+
+    function formatFocusDuration(seconds) {
+      const total = Number.isInteger(seconds) && seconds >= 1 && seconds <= 86400 ? seconds : 1500;
+      return [
+        [Math.floor(total / 3600), "h"],
+        [Math.floor(total % 3600 / 60), "m"],
+        [total % 60, "s"]
+      ].filter(([value]) => value > 0).map(([value, unit]) => `${value}${unit}`).join(" ");
+    }
+
+    window.connectElgatoStreamDeckSocket = (port, uuid, event, _info, actionInfo) => {
+      const { payload } = JSON.parse(actionInfo);
+      const fields = document.getElementById("settings");
+      const title = document.getElementById("focusTitle");
+      const focus = document.getElementById("focusDuration");
+      const alert = document.getElementById("alertSeconds");
+      const background = document.getElementById("focusBackground");
+      focus.value = formatFocusDuration(payload?.settings?.focusSeconds);
+      alert.value = payload?.settings?.alertSeconds ?? 3;
+      background.value = payload?.settings?.focusBackground ?? "#453930";
+      title.value = payload?.settings?.focusTitle ?? "";
+
+      const socket = new WebSocket(`ws://127.0.0.1:${port}`);
+      socket.addEventListener("open", () => {
+        socket.send(JSON.stringify({ event, uuid }));
+        fields.disabled = false;
+      });
+      socket.addEventListener("close", () => { fields.disabled = true; });
+      focus.addEventListener("input", () => { focus.setCustomValidity(""); });
+      fields.addEventListener("change", () => {
+        if (socket.readyState !== WebSocket.OPEN) return;
+        const focusSeconds = parseFocusDuration(focus.value);
+        focus.setCustomValidity(focusSeconds === null ? "Enter a duration from 1s to 24h, such as 25m or 1h 30m." : "");
+        if (!focus.reportValidity() || !alert.reportValidity()) return;
+        socket.send(JSON.stringify({
+          event: "setSettings",
+          context: uuid,
+          payload: {
+            focusSeconds,
+            alertSeconds: alert.valueAsNumber,
+            focusBackground: background.value,
+            focusTitle: title.value.trim() || null
+          }
+        }));
+      });
+    };
+  </script>
+</body>
+</html>

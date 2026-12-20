@@ -5,6 +5,11 @@ pub trait KeyStyle: Send + Sync + 'static {
     const UUID: &'static str;
 
     fn display(&self, face: TimerFace) -> KeyDisplay;
+
+    /// Optional image data for the idle and running key when a background color is configured.
+    fn focus_image(&self, _background: &str) -> Option<String> {
+        None
+    }
 }
 
 pub enum TimerFace {

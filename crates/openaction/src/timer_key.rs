@@ -1,4 +1,7 @@
-use std::time::{Duration, SystemTime};
+use std::{
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
 
 use macropad_time_tracker_core::{
     EntryId, FocusSession, ProjectId, SessionEvent, SessionState, StateMachine, TrackingEffect,
@@ -11,9 +14,25 @@ use crate::{KeyDisplay, KeyStyle, TimerFace, TimerSettings};
 pub(crate) struct TimerKey {
     session: FocusSession,
     display: Option<KeyDisplay>,
+    focus_background: Option<String>,
+    focus_title: Option<String>,
+    focus_image: Option<Arc<str>>,
+    shown_focus_image: Option<(u16, Arc<str>)>,
 }
 
 impl TimerKey {
+    pub(crate) fn configure(&mut self, style: &impl KeyStyle, settings: &TimerSettings) {
+        self.focus_title.clone_from(&settings.focus_title);
+        if self.focus_background != settings.focus_background {
+            self.focus_image = settings
+                .focus_background
+                .as_deref()
+                .and_then(|color| style.focus_image(color))
+                .map(Arc::from);
+            self.focus_background.clone_from(&settings.focus_background);
+        }
+    }
+
     pub(crate) fn invalidate_display(&mut self) {
         self.display = None;
     }
@@ -99,7 +118,37 @@ impl TimerKey {
             },
             _ => TimerFace::Idle,
         };
-        let display = style.display(face);
+        let idle = matches!(&face, TimerFace::Idle);
+        let show_focus_background = idle || matches!(&face, TimerFace::Running { .. });
+        let mut display = style.display(face);
+        if idle
+            && let Some(title) = self
+                .focus_title
+                .as_deref()
+                .map(str::trim)
+                .filter(|title| !title.is_empty())
+        {
+            display.title = title.into();
+        }
+        let focus_image = self.focus_image.as_ref().filter(|_| show_focus_background);
+        let image_changed = match (&self.shown_focus_image, focus_image) {
+            (Some((state, shown)), Some(image)) => *state != display.state || shown != image,
+            (None, None) => false,
+            _ => true,
+        };
+        if image_changed || (self.display.is_none() && focus_image.is_some()) {
+            if let Some((state, _)) = &self.shown_focus_image
+                && (focus_image.is_none() || *state != display.state)
+            {
+                instance.set_image(None::<&str>, Some(*state)).await?;
+            }
+            if let Some(image) = focus_image {
+                instance
+                    .set_image(Some(image.as_ref()), Some(display.state))
+                    .await?;
+            }
+            self.shown_focus_image = focus_image.map(|image| (display.state, Arc::clone(image)));
+        }
         if self.display.as_ref() != Some(&display) {
             instance
                 .set_title(Some(display.title.as_str()), Some(display.state))

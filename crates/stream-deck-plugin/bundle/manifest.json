@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "io.github.chriamue.macropad-time-tracker",
+  "Name": "Macropad Time Tracker",
+  "Author": "Christian M",
+  "Description": "A configurable focus timer for a Stream Deck key.",
+  "Version": "0.1.0.0",
+  "Icon": "images/warm-project-timer",
+  "CodePath": "bin/macropad-stream-deck-plugin",
+  "SDKVersion": 2,
+  "Software": { "MinimumVersion": "7.1" },
+  "OS": [{ "Platform": "mac", "MinimumVersion": "13" }],
+  "Actions": [
+    {
+      "UUID": "io.github.chriamue.macropad-time-tracker.timer",
+      "Name": "Focus Timer",
+      "Tooltip": "Start or stop a focus timer.",
+      "Icon": "images/project-timer-action",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "inspector.html",
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "UserTitleEnabled": false,
+      "States": [
+        { "Image": "images/warm-project-key", "Title": "Focus", "TitleAlignment": "bottom" },
+        { "Image": "images/alert", "Title": "Done", "TitleAlignment": "bottom" }
+      ]
+    }
+  ]
+}

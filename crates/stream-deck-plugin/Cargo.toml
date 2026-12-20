@@ -1,0 +1,12 @@
+[package]
+name = "macropad-stream-deck-plugin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+base64.workspace = true
+image.workspace = true
+macropad-time-tracker-openaction = { path = "../openaction" }
+openaction.workspace = true
+tokio.workspace = true

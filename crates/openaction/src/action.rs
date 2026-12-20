@@ -21,11 +21,29 @@ impl<S: KeyStyle> Action for TimerAction<S> {
     const UUID: &'static str = S::UUID;
     type Settings = TimerSettings;
 
-    async fn will_appear(&self, instance: &Instance, _: &Self::Settings) -> OpenActionResult<()> {
+    async fn will_appear(
+        &self,
+        instance: &Instance,
+        settings: &Self::Settings,
+    ) -> OpenActionResult<()> {
         let mut keys = self.keys.lock().await;
         let key = keys.entry(instance.instance_id.clone()).or_default();
         key.invalidate_display();
+        key.configure(&self.style, settings);
         key.render(instance, &self.style, SystemTime::now()).await
+    }
+
+    async fn did_receive_settings(
+        &self,
+        instance: &Instance,
+        settings: &Self::Settings,
+    ) -> OpenActionResult<()> {
+        let mut keys = self.keys.lock().await;
+        if let Some(key) = keys.get_mut(&instance.instance_id) {
+            key.configure(&self.style, settings);
+            key.render(instance, &self.style, SystemTime::now()).await?;
+        }
+        Ok(())
     }
 
     async fn key_down(
@@ -36,6 +54,7 @@ impl<S: KeyStyle> Action for TimerAction<S> {
         let mut keys = self.keys.lock().await;
         let key = keys.entry(instance.instance_id.clone()).or_default();
         let now = SystemTime::now();
+        key.configure(&self.style, settings);
         key.press(now, &instance.instance_id, settings);
         key.render(instance, &self.style, now).await
     }
