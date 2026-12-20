@@ -9,11 +9,17 @@ related:
 ---
 # Macropad Time Tracker
 
-Assign a Toggl Track project and a focus duration to a Stream Deck button. Press the button to start tracking and show the focus countdown. When it reaches zero, the plugin stops tracking.
+## Current prototype
+
+The Stream Deck plugin provides a local focus countdown with a customizable title, background, and alert duration. A press starts the timer, a second press stops it early, and expiry triggers a timed key animation. [[Stream Deck Plugins]] describes the settings and bundle.
+
+## Planned project tracking
+
+The planned Toggl Track integration assigns a project to each key. A press starts a time entry, and an early stop or timer expiry ends that entry. [[Proposed Outcome]] describes the expected behavior once a provider is connected.
 
 ## Quality goals
 
-- Start project tracking with one press.
-- Show the current phase and time remaining on the button.
+- Project tracking starts with one press.
+- The button displays the current phase and remaining time.
 
-See [[Proposed Outcome]] and [[Business Value]].
+Related notes include [[Proposed Outcome]] and [[Business Value]].

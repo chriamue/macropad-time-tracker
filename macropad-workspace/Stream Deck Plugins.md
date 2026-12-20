@@ -10,10 +10,17 @@ related:
 
 The Stream Deck app loads a plugin that declares its actions in a manifest and uses a WebSocket connection to exchange events and commands. [Manifest](https://docs.elgato.com/streamdeck/sdk/references/manifest/) · [Plugin protocol](https://docs.elgato.com/streamdeck/sdk/references/websocket/plugin/)
 
-## What we would use
+## Current plugin
 
-- **One key action.** Add a copy to each project key. Use the property inspector to set its workspace, project, and focus duration.
-- **Key events.** Handle `keyDown` to request a session and `willAppear` to show the current status when a key becomes visible.
-- **Key display.** Use `setTitle` for the label, countdown, and unconfirmed stop status. Configure the action so the plugin controls its title.
+The development bundle targets macOS 13 or later with Stream Deck 7.1 or later. `just bundle` builds the bundle. `just install` copies it to the macOS plugins folder and fails before building on other platforms. A restart reloads the copied files.
 
-The plugin passes key events to the tracker and displays the result. The tracker owns the timer and the rules for starting and stopping sessions.
+| Property inspector setting | Behavior |
+|---|---|
+| Focus title | Labels the idle key. Blank defaults to **Focus**. |
+| Focus duration | Accepts values such as `25m`, `1h 30m`, and `45s`. Defaults to 25 minutes. |
+| Alert duration | Takes seconds and defaults to 3 seconds. |
+| Focus background | Applies a color behind the title and countdown. |
+
+The plugin declares one **Focus Timer** action with a separate session for each key instance. OpenAction handles key presses, visibility changes, and setting updates. The adapter sends title, image, and state updates to Stream Deck. Duration changes apply to the next session.
+
+The prototype runs locally. Project selection and remote tracking are proposed in [[Tracking Flow]].

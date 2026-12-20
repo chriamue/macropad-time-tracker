@@ -9,7 +9,7 @@ related:
 ---
 # Business Value
 
-- **Less friction.** Start tracking the assigned project via Stream Deck.
-- **Regular pauses.** The focus timer starts a break automatically.
+- **Visible focus time.** The local countdown provides a clear point to pause. Break duration is left to the user.
+- **Less friction with project tracking.** The planned Toggl integration would start time tracking for the assigned project with one key press.
 
-See [[Proposed Outcome]] for the session flow.
+[[Proposed Outcome]] describes the session flow.

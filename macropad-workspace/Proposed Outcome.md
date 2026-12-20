@@ -9,15 +9,20 @@ related:
 ---
 # Proposed Outcome
 
-Press a project button to start a focus session in [[Macropad Time Tracker]]. When the timer expires, the plugin stops tracking. Take a break for as long as you like, then press the button again to start a new session.
+This note describes the behavior planned for the Toggl Track integration. The current [[Stream Deck]] key runs a local timer and confirms start and stop events without a provider.
+
+A project button press starts a focus session in [[Macropad Time Tracker]]. A second press stops tracking early and returns the key to idle once the stop is confirmed. At timer expiry, the key plays an alert animation for the configured duration after the stop is confirmed. A new session can start with another press once the key is idle.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
     Idle --> Focus: Press project button and start tracking
-    Focus --> Idle: Timer expires and Toggl Track confirms the stop
-    Focus --> StopUnconfirmed: Timer expires and stop is unconfirmed
-    StopUnconfirmed --> Idle: Toggl Track confirms the stop
+    Focus --> Idle: Manual stop confirmed
+    Focus --> Alerting: Stop after timer expiry confirmed
+    Alerting --> Idle: Alert duration elapsed
+    Focus --> StopUnconfirmed: Stop requested but unconfirmed
+    StopUnconfirmed --> Idle: Manual stop confirmed
+    StopUnconfirmed --> Alerting: Stop after expiry confirmed
 ```
 
-If Toggl Track cannot confirm the stop, the focus timer still ends and the button shows that tracking may still be active.
+An unconfirmed stop leaves the key showing that tracking may still be active. The alert marks the end of focus time. Break length is independent of the alert.

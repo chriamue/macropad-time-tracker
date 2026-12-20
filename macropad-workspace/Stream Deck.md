@@ -8,10 +8,10 @@ related:
 ---
 # Stream Deck
 
-Stream Deck has programmable keys that can show text and images. A project key is both the start control and the status display. [Elgato key guide](https://docs.elgato.com/streamdeck/sdk/guides/keys/)
+The local **Focus Timer** action uses the Stream Deck key as both the start control and the status display. [Elgato key guide](https://docs.elgato.com/streamdeck/sdk/guides/keys/)
 
-- **Idle.** Show the assigned [[Toggl Track]] project. Press the key to start a focus session.
-- **Running.** Show the remaining focus time.
-- **Expired.** Return to the project label once tracking stops. If the stop is unconfirmed, show that tracking may still be active.
+- **Idle.** The key shows the configured title, which defaults to **Focus**. A press starts a session.
+- **Running.** The key shows the countdown. A press stops the session early and returns the key to idle.
+- **Alerting.** At expiry, the key shows **Done** and pulses for the configured alert duration before returning to idle.
 
-The next session starts with another press.
+The selected background color applies behind the title and countdown. The next session starts with another press once the key is idle.

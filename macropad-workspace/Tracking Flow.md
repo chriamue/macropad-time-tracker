@@ -9,7 +9,9 @@ related:
 ---
 # Tracking Flow
 
-The property inspector accepts a personal Toggl Track API token during account setup. Each key has its own workspace, project, focus duration, and alert duration.
+This sequence is proposed for [[Toggl Track]]. The current prototype handles start and stop locally. Account setup, project selection, and API requests are pending.
+
+The proposed property inspector accepts a personal Toggl Track API token during setup. Each key would have its own workspace and project alongside its focus and alert durations.
 
 ```mermaid
 sequenceDiagram
