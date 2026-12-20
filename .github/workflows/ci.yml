@@ -21,4 +21,4 @@ jobs:
       - name: Build workspace
         run: cargo +stable build --workspace --locked
       - name: Test workspace
-        run: cargo +stable test --workspace --locked
+        run: cargo +stable test --workspace --all-features --locked
