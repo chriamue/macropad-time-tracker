@@ -5,6 +5,7 @@ use std::{
 };
 
 use openaction::{Action, Instance, OpenActionResult, async_trait, get_instance};
+use serde_json::{Value, json};
 use tokio::{sync::Mutex, time};
 
 use crate::{KeyStyle, TimerSettings, timer_key::TimerKey};
@@ -43,6 +44,33 @@ impl<S: KeyStyle> Action for TimerAction<S> {
             key.configure(&self.style, settings);
             key.render(instance, &self.style, SystemTime::now()).await?;
         }
+        Ok(())
+    }
+
+    async fn send_to_plugin(
+        &self,
+        instance: &Instance,
+        _: &Self::Settings,
+        payload: &Value,
+    ) -> OpenActionResult<()> {
+        let Some(request) = payload["chooseBackground"].as_str().map(str::to_owned) else {
+            return Ok(());
+        };
+        let key_id = instance.instance_id.clone();
+        tokio::spawn(async move {
+            let result = tokio::task::spawn_blocking(S::choose_focus_background)
+                .await
+                .unwrap_or(Err("Could not open the image picker."));
+            if let Some(instance) = get_instance(key_id).await {
+                let response = match result {
+                    Ok(image) => json!({ "chooseBackground": request, "image": image }),
+                    Err(error) => json!({ "chooseBackground": request, "error": error }),
+                };
+                if let Err(error) = instance.send_to_property_inspector(response).await {
+                    eprintln!("Could not send the background selection: {error}");
+                }
+            }
+        });
         Ok(())
     }
 

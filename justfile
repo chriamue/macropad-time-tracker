@@ -38,3 +38,4 @@ install: require-macos bundle
     mkdir -p "$destination"
     cp -R "$bundle_path/." "$destination/"
     printf 'Plugin copied to %s\n' "$destination"
+    printf '%s\n' 'Quit and reopen Stream Deck to load the updated plugin.'

@@ -6,9 +6,14 @@ pub trait KeyStyle: Send + Sync + 'static {
 
     fn display(&self, face: TimerFace) -> KeyDisplay;
 
-    /// Optional image data for the idle and running key when a background color is configured.
-    fn focus_image(&self, _background: &str) -> Option<String> {
+    /// Optional image data for the idle and running key.
+    fn focus_image(&self, _color: Option<&str>, _image: Option<&str>) -> Option<String> {
         None
+    }
+
+    /// Opens the host file picker and returns a prepared background, or `None` on cancellation.
+    fn choose_focus_background() -> Result<Option<String>, &'static str> {
+        Err("Image selection is unavailable on this host.")
     }
 }
 

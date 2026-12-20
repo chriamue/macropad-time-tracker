@@ -7,7 +7,8 @@
     :root { color-scheme: dark; font: 13px system-ui, sans-serif; }
     fieldset { display: grid; gap: 8px; border: 0; padding: 4px; }
     label { display: grid; grid-template-columns: 1fr 7em; align-items: center; gap: 8px; }
-    input { font: inherit; }
+    input, button { font: inherit; }
+    .image-buttons { display: flex; gap: 8px; }
     .hint { margin: -4px 0 0; color: #bdbdbd; font-size: 11px; }
   </style>
 </head>
@@ -26,6 +27,12 @@
     <label>Focus background
       <input id="focusBackground" type="color" value="#453930">
     </label>
+    <div>Background image</div>
+    <div class="image-buttons">
+      <button id="chooseImage" type="button" aria-describedby="imageStatus">Choose image…</button>
+      <button id="removeImage" type="button" disabled>Remove image</button>
+    </div>
+    <p id="imageStatus" class="hint" role="status"></p>
   </fieldset>
   <script>
     function parseFocusDuration(value) {
@@ -47,39 +54,90 @@
     }
 
     window.connectElgatoStreamDeckSocket = (port, uuid, event, _info, actionInfo) => {
-      const { payload } = JSON.parse(actionInfo);
+      const { action, payload } = JSON.parse(actionInfo);
       const fields = document.getElementById("settings");
       const title = document.getElementById("focusTitle");
       const focus = document.getElementById("focusDuration");
       const alert = document.getElementById("alertSeconds");
       const background = document.getElementById("focusBackground");
+      const chooseImage = document.getElementById("chooseImage");
+      const removeImage = document.getElementById("removeImage");
+      const imageStatus = document.getElementById("imageStatus");
+      let backgroundImage = payload?.settings?.focusBackgroundImage ?? null;
+      let backgroundRequest = null;
       focus.value = formatFocusDuration(payload?.settings?.focusSeconds);
       alert.value = payload?.settings?.alertSeconds ?? 3;
       background.value = payload?.settings?.focusBackground ?? "#453930";
       title.value = payload?.settings?.focusTitle ?? "";
 
       const socket = new WebSocket(`ws://127.0.0.1:${port}`);
-      socket.addEventListener("open", () => {
-        socket.send(JSON.stringify({ event, uuid }));
-        fields.disabled = false;
-      });
-      socket.addEventListener("close", () => { fields.disabled = true; });
-      focus.addEventListener("input", () => { focus.setCustomValidity(""); });
-      fields.addEventListener("change", () => {
-        if (socket.readyState !== WebSocket.OPEN) return;
+      function showImageStatus() {
+        removeImage.disabled = !backgroundImage;
+        imageStatus.textContent = backgroundImage ? "Custom image selected" : "Optional PNG or JPEG";
+      }
+
+      function saveSettings(image = backgroundImage) {
+        if (socket.readyState !== WebSocket.OPEN) return false;
         const focusSeconds = parseFocusDuration(focus.value);
         focus.setCustomValidity(focusSeconds === null ? "Enter a duration from 1s to 24h, such as 25m or 1h 30m." : "");
-        if (!focus.reportValidity() || !alert.reportValidity()) return;
+        if (!focus.reportValidity() || !alert.reportValidity()) return false;
         socket.send(JSON.stringify({
+          action,
           event: "setSettings",
           context: uuid,
           payload: {
             focusSeconds,
             alertSeconds: alert.valueAsNumber,
             focusBackground: background.value,
+            focusBackgroundImage: image,
             focusTitle: title.value.trim() || null
           }
         }));
+        return true;
+      }
+
+      showImageStatus();
+      socket.addEventListener("open", () => {
+        socket.send(JSON.stringify({ event, uuid }));
+        fields.disabled = false;
+      });
+      socket.addEventListener("close", () => { fields.disabled = true; });
+      focus.addEventListener("input", () => { focus.setCustomValidity(""); });
+      fields.addEventListener("change", () => saveSettings());
+      chooseImage.addEventListener("click", () => {
+        if (socket.readyState !== WebSocket.OPEN) return;
+        backgroundRequest = String(Date.now());
+        socket.send(JSON.stringify({
+          action,
+          context: uuid,
+          event: "sendToPlugin",
+          payload: { chooseBackground: backgroundRequest }
+        }));
+        chooseImage.disabled = removeImage.disabled = true;
+        imageStatus.textContent = "Choose a PNG or JPEG in the macOS dialog.";
+      });
+      socket.addEventListener("message", (message) => {
+        const { event, payload } = JSON.parse(message.data);
+        if (event !== "sendToPropertyInspector" || !backgroundRequest
+          || payload?.chooseBackground !== backgroundRequest) return;
+        backgroundRequest = null;
+        chooseImage.disabled = false;
+        showImageStatus();
+        if (payload.error) {
+          imageStatus.textContent = payload.error;
+        } else if (payload.image) {
+          if (saveSettings(payload.image)) {
+            backgroundImage = payload.image;
+            showImageStatus();
+          } else {
+            imageStatus.textContent = "Image not saved. Check the timer settings and try again.";
+          }
+        }
+      });
+      removeImage.addEventListener("click", () => {
+        if (!saveSettings(null)) return;
+        backgroundImage = null;
+        showImageStatus();
       });
     };
   </script>

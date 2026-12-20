@@ -1,3 +1,4 @@
+mod image_picker;
 mod key_image;
 mod key_style;
 

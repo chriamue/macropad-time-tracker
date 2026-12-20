@@ -15,6 +15,7 @@ pub(crate) struct TimerKey {
     session: FocusSession,
     display: Option<KeyDisplay>,
     focus_background: Option<String>,
+    focus_background_image: Option<String>,
     focus_title: Option<String>,
     focus_image: Option<Arc<str>>,
     shown_focus_image: Option<(u16, Arc<str>)>,
@@ -23,13 +24,18 @@ pub(crate) struct TimerKey {
 impl TimerKey {
     pub(crate) fn configure(&mut self, style: &impl KeyStyle, settings: &TimerSettings) {
         self.focus_title.clone_from(&settings.focus_title);
-        if self.focus_background != settings.focus_background {
-            self.focus_image = settings
-                .focus_background
-                .as_deref()
-                .and_then(|color| style.focus_image(color))
+        if self.focus_background != settings.focus_background
+            || self.focus_background_image != settings.focus_background_image
+        {
+            self.focus_image = style
+                .focus_image(
+                    settings.focus_background.as_deref(),
+                    settings.focus_background_image.as_deref(),
+                )
                 .map(Arc::from);
             self.focus_background.clone_from(&settings.focus_background);
+            self.focus_background_image
+                .clone_from(&settings.focus_background_image);
         }
     }
 

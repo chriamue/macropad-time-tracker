@@ -18,6 +18,8 @@ The plugin adds one **Focus Timer** action. The **Focus title** setting labels t
 
 The development bundle targets macOS 13 or later with Stream Deck 7.1 or later. `just bundle` builds the plugin directory under `target/streamdeck`. `just install` builds and copies the files into the [Stream Deck plugins folder](https://help.elgato.com/hc/en-us/articles/11434818801293-Elgato-Stream-Deck-How-to-Uninstall-Stream-Deck-Plugins). Restart Stream Deck after installation or an update, then add **Focus Timer** to a key.
 
+Use **Choose image…** in the action settings to select a PNG or JPEG in the macOS file picker. The image is cropped to fill the key, with a small clock in the upper-right corner. **Remove image** restores the folder-and-clock artwork on the configured color.
+
 ## Development
 
 Development requires stable Rust. The [justfile](justfile) defines the build and test commands as recipes.

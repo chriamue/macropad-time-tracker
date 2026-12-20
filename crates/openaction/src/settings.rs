@@ -8,6 +8,7 @@ pub struct TimerSettings {
     focus_seconds: u32,
     alert_seconds: u32,
     pub(crate) focus_background: Option<String>,
+    pub(crate) focus_background_image: Option<String>,
     pub(crate) focus_title: Option<String>,
 }
 
@@ -17,6 +18,7 @@ impl Default for TimerSettings {
             focus_seconds: 25 * 60,
             alert_seconds: 3,
             focus_background: Some("#453930".into()),
+            focus_background_image: None,
             focus_title: None,
         }
     }

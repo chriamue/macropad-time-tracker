@@ -6,8 +6,12 @@ pub(crate) struct StreamDeckKey;
 impl KeyStyle for StreamDeckKey {
     const UUID: &'static str = "io.github.chriamue.macropad-time-tracker.timer";
 
-    fn focus_image(&self, background: &str) -> Option<String> {
-        crate::key_image::focus_image(background)
+    fn focus_image(&self, color: Option<&str>, image: Option<&str>) -> Option<String> {
+        crate::key_image::focus_image(color, image)
+    }
+
+    fn choose_focus_background() -> Result<Option<String>, &'static str> {
+        crate::image_picker::choose_background()
     }
 
     fn display(&self, face: TimerFace) -> KeyDisplay {
