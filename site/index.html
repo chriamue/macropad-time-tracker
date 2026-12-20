@@ -23,7 +23,10 @@
       <div class="intro__copy">
         <h1 id="headline" class="intro__heading">Focus at the<br> <em>press of a key.</em></h1>
         <p class="intro__description">Start a countdown, track a project in Toggl Focus, and see today’s total right on your Stream Deck.</p>
-        <a class="btn btn-primary intro__link" href="#actions">See the actions <span aria-hidden="true">↓</span></a>
+        <div class="intro__links">
+          <a class="btn btn-primary intro__link" href="#installation">Install the plugin <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-outline intro__link intro__link--secondary" href="#actions">See the actions</a>
+        </div>
       </div>
 
       <figure class="key-preview">
@@ -70,6 +73,46 @@
             <p>See your completed time or a workspace total. Set the refresh interval and press <strong>My time</strong> to open Toggl.</p>
           </div>
         </article>
+      </div>
+    </section>
+
+    <section class="installation" id="installation" aria-labelledby="installation-title">
+      <h2 id="installation-title" class="installation__heading">Install on Stream Deck.</h2>
+      <div class="card installation__card">
+        <ol class="installation__slides" aria-label="Installation steps">
+          <li class="installation__slide" id="install-build" tabindex="-1">
+            <h3 class="installation__step-title">Build and install</h3>
+            <p>With stable Rust and <code>just</code> available on your Mac, run these commands in Terminal.</p>
+            <pre class="installation__command"><code>git clone https://github.com/chriamue/macropad-time-tracker.git
+cd macropad-time-tracker
+just install</code></pre>
+            <nav class="installation__controls" aria-label="Installation navigation">
+              <span class="btn btn-disabled" aria-disabled="true">Previous</span>
+              <span class="installation__progress">Step 1 of 3</span>
+              <a class="btn btn-outline" href="#install-add">Next</a>
+            </nav>
+          </li>
+          <li class="installation__slide" id="install-add" tabindex="-1">
+            <h3 class="installation__step-title">Add a timer key</h3>
+            <p>Quit and reopen Stream Deck. In the action list, expand <strong>Macropad Time Tracker</strong> and drag <strong>Focus Timer</strong> onto a key for a local countdown.</p>
+            <p>Choose <strong>Toggl Focus Timer</strong> for project tracking or <strong>Toggl Today</strong> for a daily total.</p>
+            <nav class="installation__controls" aria-label="Installation navigation">
+              <a class="btn btn-outline" href="#install-build">Previous</a>
+              <span class="installation__progress">Step 2 of 3</span>
+              <a class="btn btn-outline" href="#install-configure">Next</a>
+            </nav>
+          </li>
+          <li class="installation__slide" id="install-configure" tabindex="-1">
+            <h3 class="installation__step-title">Configure and use it</h3>
+            <p>Select the timer key and set its focus and alert durations. Press once to start and again to stop early.</p>
+            <p>For Toggl, save your Focus API token in macOS Keychain and configure the project or daily total. <a class="link" href="https://github.com/chriamue/macropad-time-tracker/blob/main/macropad-workspace/Toggl%20Focus.md#configuration">Toggl setup guide</a></p>
+            <nav class="installation__controls" aria-label="Installation navigation">
+              <a class="btn btn-outline" href="#install-add">Previous</a>
+              <span class="installation__progress">Step 3 of 3</span>
+              <span class="btn btn-disabled" aria-disabled="true">Next</span>
+            </nav>
+          </li>
+        </ol>
       </div>
     </section>
   </main>
