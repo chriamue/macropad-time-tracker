@@ -12,7 +12,39 @@ The optional **Toggl Focus Timer** action tracks a project in Toggl 2.0. Stream 
 
 ## Configuration
 
-The login keychain password item is named `io.github.chriamue.macropad-time-tracker.toggl`, with account name `api-token` and a Focus token (`toggl_sk_…`) as its password. All Toggl keys share this item. Enter each key's IDs as `organization/workspace/project`, for example `123/456/789`. [Workspaces](https://engineering.toggl.com/docs/focus/api/organization/#get-list-workspaces) · [Projects](https://engineering.toggl.com/docs/focus/api/projects/)
+### 1. Get a Toggl Focus API key
+
+1. Sign in at `app.toggl.com`. Open **Settings**, select **Toggl account**, and scroll down to **API token**. [Toggl web app](https://app.toggl.com/)
+2. Select an **Expiry date** and generate a token. If the screen shows **Refresh**, use it only to replace your current token. This revokes the previous token.
+3. Copy the full token as soon as it appears, including the `toggl_sk_` prefix. Toggl displays it once. [Toggl API key documentation](https://engineering.toggl.com/docs/focus/start/authentication/)
+
+### 2. Add the key to macOS Keychain
+
+1. Open **Keychain Access** using Spotlight.
+2. Select the **login** keychain in the sidebar and press **⌘N** to create a password item. If the item already exists, update its password instead. [Keychain Access shortcuts](https://support.apple.com/en-us/guide/keychain-access/kyca699a9058/mac)
+3. Enter the following values and save.
+
+   - **Keychain Item Name** — `io.github.chriamue.macropad-time-tracker.toggl`
+   - **Account Name** — `api-token`
+   - **Password** — the full Toggl Focus API key
+
+All Toggl Focus Timer buttons share this item. macOS may prompt for permission when the plugin first reads it. Changes to the password take effect on the next tracking request.
+
+### 3. Find the organization, workspace, and project IDs
+
+In the Toggl web app, switch to the workspace that contains the project. Open **Projects**, select the project by name, and read the numbers in the browser's address bar. [Toggl Projects overview](https://docs.toggl.com/overview-of-the-projects-page) · [Project URL example from Toggl Support](https://community.toggl.com/t/toggl-2-0-faqs-when-switching-from-toggl-plan/3242?page=2)
+
+The table shows how to read `https://app.toggl.com/123/workspaces/456/projects/789`.
+
+| Number | ID |
+|---|---|
+| `123`, before `/workspaces/` | Organization |
+| `456`, after `/workspaces/` | Workspace |
+| `789`, after `/projects/` | Project |
+
+### 4. Configure the Stream Deck button
+
+With the plugin installed, open Stream Deck and add **Toggl Focus Timer** to a key. In **Toggl project**, enter the three IDs as `organization/workspace/project`, with both slashes and no spaces. For the example URL above, enter `123/456/789`. Set the focus duration and press the key to start a session.
 
 ## Tracking
 
