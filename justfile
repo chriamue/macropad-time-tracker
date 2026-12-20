@@ -3,3 +3,38 @@ build:
 
 test:
     cargo test --workspace
+
+plugin_dir := "target/streamdeck/io.github.chriamue.macropad-time-tracker.sdPlugin"
+
+bundle:
+    cargo build --locked --release --target-dir target --package macropad-stream-deck-plugin
+    mkdir -p "{{plugin_dir}}/bin"
+    cp -R crates/stream-deck-plugin/bundle/. "{{plugin_dir}}"
+    cp target/release/macropad-stream-deck-plugin "{{plugin_dir}}/bin/"
+
+[private]
+require-macos:
+    #!/bin/sh
+    if [ "$(uname -s)" != "Darwin" ]; then
+        printf '%s\n' 'Stream Deck plugin installation is only supported on macOS.' >&2
+        exit 1
+    fi
+
+install: require-macos bundle
+    #!/bin/sh
+    set -eu
+    bundle_path="$PWD/{{plugin_dir}}"
+    plugins_dir="$HOME/Library/Application Support/com.elgato.StreamDeck/Plugins"
+    destination="$plugins_dir/${bundle_path##*/}"
+
+    if [ -L "$destination" ]; then
+        if [ "$(readlink "$destination")" != "$bundle_path" ]; then
+            printf 'A link to a different bundle already exists at %s\n' "$destination" >&2
+            exit 1
+        fi
+        unlink "$destination"
+    fi
+
+    mkdir -p "$destination"
+    cp -R "$bundle_path/." "$destination/"
+    printf 'Plugin copied to %s\n' "$destination"
