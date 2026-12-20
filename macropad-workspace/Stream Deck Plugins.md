@@ -4,7 +4,7 @@ type: reference
 status: draft
 related:
   - "[[Stream Deck]]"
-  - "[[Toggl Track]]"
+  - "[[Toggl Focus]]"
 ---
 # Stream Deck Plugins
 
@@ -16,11 +16,13 @@ The development bundle targets macOS 13 or later with Stream Deck 7.1 or later. 
 
 | Property inspector setting | Behavior |
 |---|---|
-| Focus title | Labels the idle key. Blank defaults to **Focus**. |
+| Focus title | Labels the idle key. The defaults are **Focus** and **Toggl** for the two actions. |
 | Focus duration | Accepts values such as `25m`, `1h 30m`, and `45s`. Defaults to 25 minutes. |
 | Alert duration | Takes seconds and defaults to 3 seconds. |
-| Focus background | Applies a color behind the title and countdown. |
+| Focus background | Applies a color behind the local timer's title and countdown. |
+| Background image | Optional PNG or JPEG for the local timer, with a small clock in the upper-right corner during idle and countdown. |
+| Toggl project | Configures a remote project as `organization/workspace/project`, with no spaces. |
 
-The plugin declares one **Focus Timer** action with a separate session for each key instance. OpenAction handles key presses, visibility changes, and setting updates. The adapter sends title, image, and state updates to Stream Deck. Duration changes apply to the next session.
+The default bundle declares **Focus Timer** with a separate session for each key instance. OpenAction handles key presses, visibility changes, and setting updates. The adapter sends title, image, and state updates to Stream Deck. Duration changes apply to the next session.
 
-The prototype runs locally. Project selection and remote tracking are proposed in [[Tracking Flow]].
+`just install` enables **Toggl Focus Timer** by default. The action uses the title and duration settings and accepts numeric IDs in `organization/workspace/project` format. [[Toggl Focus]] describes authentication and time entry operations.

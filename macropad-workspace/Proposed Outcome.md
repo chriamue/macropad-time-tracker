@@ -9,7 +9,7 @@ related:
 ---
 # Proposed Outcome
 
-This note describes the behavior planned for the Toggl Track integration. The current [[Stream Deck]] key runs a local timer and confirms start and stop events without a provider.
+The default [[Stream Deck]] action runs a local timer. The optional [[Toggl Focus]] action starts and stops time entries through its provider.
 
 A project button press starts a focus session in [[Macropad Time Tracker]]. A second press stops tracking early and returns the key to idle once the stop is confirmed. At timer expiry, the key plays an alert animation for the configured duration after the stop is confirmed. A new session can start with another press once the key is idle.
 

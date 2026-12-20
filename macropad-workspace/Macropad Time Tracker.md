@@ -15,7 +15,7 @@ The Stream Deck plugin provides a local focus countdown with a customizable titl
 
 ## Planned project tracking
 
-The planned Toggl Track integration assigns a project to each key. A press starts a time entry, and an early stop or timer expiry ends that entry. [[Proposed Outcome]] describes the expected behavior once a provider is connected.
+The optional [[Toggl Focus]] action assigns a project to each key. A press starts a time entry, and an early stop or timer expiry ends that entry. [[Proposed Outcome]] describes the expected behavior.
 
 ## Quality goals
 

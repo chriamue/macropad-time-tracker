@@ -8,7 +8,7 @@ related:
 ---
 # Session State Machine
 
-The OpenAction adapter owns one state machine per key. A start request includes the focus and alert durations. The local adapter uses the key ID for its tracking identifiers and acknowledges start and stop effects in-process.
+The OpenAction adapter owns one state machine per key. A start request includes the focus and alert durations. The local provider uses the key ID and confirms start and stop in-process. The [[Toggl Focus]] provider confirms operations through the Focus API.
 
 ```mermaid
 stateDiagram-v2
@@ -24,4 +24,4 @@ stateDiagram-v2
 
 - Both durations must be positive. The countdown uses the elapsed time since the recorded start. An early timer event or a confirmation for a different entry is invalid.
 - Only `Idle` accepts a new start. A confirmed manual stop goes directly to idle. Expiry enters `Alerting` after the stop is confirmed, and the next session requires a new key press after the alert ends.
-- The core supports an explicit start rejection. Unconfirmed remote operations and restart recovery belong to the planned [[Tracking Flow]].
+- A rejected start returns the session to idle and displays **Start failed**. An unconfirmed stop leaves the session in `Stopping` and displays **Retry stop**. A press retries the same entry through the provider. [[Tracking Flow]] describes the API calls and restart behavior.

@@ -11,5 +11,5 @@ type: index
 5. [[Session State Machine]] — implemented session transitions.
 6. [[Business Value]] — expected benefits.
 7. [[Proposed Outcome]] — planned behavior with project tracking.
-8. [[Toggl Track]] — API capabilities and proposed usage.
-9. [[Tracking Flow]] — planned account setup and time entry operations.
+8. [[Toggl Focus]] — API authentication and timer operations.
+9. [[Tracking Flow]] — start, stop, and retry sequences.
