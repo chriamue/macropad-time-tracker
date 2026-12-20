@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Start a focus timer, log sessions to Toggl Focus, and see today's tracked time on your Stream Deck.">
+  <title>Macropad Time Tracker — Focus timers for Stream Deck</title>
+  <link rel="icon" href="./assets/project-timer.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.8.3">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header page-width">
+    <a class="site-header__brand" href="./">
+      <img src="./assets/project-timer.png" width="36" height="36" alt="">
+      <span>Macropad Time Tracker</span>
+    </a>
+    <a class="btn btn-outline site-header__link" href="https://github.com/chriamue/macropad-time-tracker">GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main class="page-width">
+    <section class="intro" aria-labelledby="headline">
+      <div class="intro__copy">
+        <h1 id="headline" class="intro__heading">Focus at the<br> <em>press of a key.</em></h1>
+        <p class="intro__description">Start a countdown, track a project in Toggl Focus, and see today’s total right on your Stream Deck.</p>
+        <a class="btn btn-primary intro__link" href="#actions">See the actions <span aria-hidden="true">↓</span></a>
+      </div>
+
+      <figure class="key-preview">
+        <div class="key-preview__deck">
+          <div class="key-preview__key">
+            <img class="key-preview__art" src="./assets/focus-key.png" width="144" height="144" alt="">
+            <span class="key-preview__value">Focus</span>
+          </div>
+          <div class="key-preview__key key-preview__key--running">
+            <img class="key-preview__art" src="./assets/toggl-key.svg" width="144" height="144" alt="">
+            <span class="key-preview__value">24:50</span>
+          </div>
+          <div class="key-preview__key key-preview__key--toggl">
+            <img class="key-preview__art" src="./assets/toggl-key.svg" width="144" height="144" alt="">
+            <span class="key-preview__label">My time</span>
+            <span class="key-preview__value">3:20</span>
+          </div>
+        </div>
+        <figcaption class="key-preview__caption">Example keys · Focus Timer, Toggl Focus Timer, and Toggl Today</figcaption>
+      </figure>
+    </section>
+
+    <section class="actions" id="actions" aria-labelledby="actions-title">
+      <div class="actions__header">
+        <h2 id="actions-title" class="actions__heading">Three actions for your Stream Deck.</h2>
+        <p class="actions__requirements">macOS 13+ · Stream Deck 7.1+</p>
+      </div>
+      <div class="actions__list">
+        <article class="card action-card">
+          <div class="card-body action-card__body">
+            <h3 class="card-title">Focus Timer</h3>
+            <p>Press to start a countdown and press again to stop early. Choose a title, background, and alert duration.</p>
+          </div>
+        </article>
+        <article class="card action-card">
+          <div class="card-body action-card__body">
+            <h3 class="card-title">Toggl Focus Timer</h3>
+            <p>Track a session against a Toggl Focus project. The entry stops when the countdown ends or you press the key again.</p>
+          </div>
+        </article>
+        <article class="card action-card">
+          <div class="card-body action-card__body">
+            <h3 class="card-title">Toggl Today</h3>
+            <p>See your completed time or a workspace total. Set the refresh interval and press <strong>My time</strong> to open Toggl.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer page-width">
+    <span>Macropad Time Tracker</span>
+    <a class="link link-hover" href="https://github.com/chriamue/macropad-time-tracker#documentation">Documentation <span aria-hidden="true">↗</span></a>
+  </footer>
+</body>
+</html>
