@@ -1,6 +1,8 @@
 mod image_picker;
 mod key_image;
 mod key_style;
+#[cfg(feature = "toggl")]
+mod toggl_today;
 
 use key_style::StreamDeckKey;
 use macropad_time_tracker_openaction::TimerAction;
@@ -25,12 +27,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let action = TimerAction::new(StreamDeckKey);
+    #[cfg(feature = "toggl")]
+    let activity = tokio::sync::watch::Sender::new(());
+    #[cfg(feature = "toggl")]
+    let action = action.with_activity(activity.clone());
     openaction::register_action(action.clone()).await;
     #[cfg(feature = "toggl")]
     let toggl = {
         let provider = macropad_time_tracker_toggl::TogglTracker::new(read_toggl_token)?;
-        let timer = TimerAction::with_provider(key_style::TogglKey, provider);
+        let timer = TimerAction::with_provider(key_style::TogglKey, provider)
+            .with_activity(activity.clone());
         openaction::register_action(timer.clone()).await;
+        let provider = macropad_time_tracker_toggl::TogglTracker::new(read_toggl_token)?;
+        openaction::register_action(toggl_today::TogglToday::new(provider, activity)).await;
         timer
     };
 
@@ -56,11 +65,11 @@ fn print_manifest() -> OpenActionResult<()> {
     #[cfg(feature = "toggl")]
     let manifest = {
         let mut manifest = manifest;
-        let toggl_action = serde_json::from_str(include_str!("toggl-action.json"))?;
-        manifest["Actions"]
+        let actions = manifest["Actions"]
             .as_array_mut()
-            .expect("manifest actions")
-            .push(toggl_action);
+            .expect("manifest actions");
+        actions.push(serde_json::from_str(include_str!("toggl-action.json"))?);
+        actions.push(serde_json::from_str(include_str!("toggl-today.json"))?);
         manifest
     };
     println!("{}", serde_json::to_string_pretty(&manifest)?);

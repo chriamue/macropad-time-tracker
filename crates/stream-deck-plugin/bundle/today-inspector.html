@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Toggl Today</title>
+  <style>
+    :root { color-scheme: dark; font: 13px system-ui, sans-serif; }
+    fieldset { display: grid; gap: 8px; border: 0; padding: 4px; }
+    label { display: grid; grid-template-columns: 1fr 10em; align-items: center; gap: 8px; }
+    input, select { font: inherit; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <fieldset id="settings" disabled>
+    <label>Show
+      <select id="scope">
+        <option value="personal">My time</option>
+        <option value="workspace">Workspace time</option>
+      </select>
+    </label>
+    <label id="workspaceField" hidden>Workspace ID
+      <input id="workspaceId" type="text" inputmode="numeric" pattern="[1-9][0-9]*" placeholder="456">
+    </label>
+    <label>Refresh interval (minutes)
+      <input id="refreshMinutes" type="number" min="1" max="4294967295" step="1" value="15" required>
+    </label>
+  </fieldset>
+  <script>
+    window.connectElgatoStreamDeckSocket = (port, uuid, event, _info, actionInfo) => {
+      const { action, payload } = JSON.parse(actionInfo);
+      const fieldset = document.getElementById("settings");
+      const scope = document.getElementById("scope");
+      const workspace = document.getElementById("workspaceId");
+      const workspaceField = document.getElementById("workspaceField");
+      const refresh = document.getElementById("refreshMinutes");
+      scope.value = payload?.settings?.scope === "workspace" ? "workspace" : "personal";
+      workspace.value = payload?.settings?.workspaceId ?? "";
+      refresh.value = Math.max(1, payload?.settings?.refreshMinutes ?? 15);
+      workspaceField.hidden = scope.value !== "workspace";
+
+      const socket = new WebSocket(`ws://127.0.0.1:${port}`);
+      socket.addEventListener("open", () => {
+        socket.send(JSON.stringify({ event, uuid }));
+        fieldset.disabled = false;
+      });
+      socket.addEventListener("close", () => { fieldset.disabled = true; });
+      fieldset.addEventListener("change", () => {
+        workspaceField.hidden = scope.value !== "workspace";
+        workspace.value = workspace.value.trim();
+        if (socket.readyState !== WebSocket.OPEN || !refresh.reportValidity()
+          || (!workspaceField.hidden && !workspace.reportValidity())) return;
+        socket.send(JSON.stringify({
+          action, context: uuid, event: "setSettings",
+          payload: { scope: scope.value, workspaceId: workspace.value, refreshMinutes: refresh.valueAsNumber }
+        }));
+      });
+    };
+  </script>
+</body>
+</html>

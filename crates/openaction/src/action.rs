@@ -8,7 +8,10 @@ use std::{
 use macropad_time_tracker_core::{EntryId, ProjectId, TrackingEffect, TrackingProvider};
 use openaction::{Action, Instance, OpenActionResult, async_trait, get_instance};
 use serde_json::{Value, json};
-use tokio::{sync::Mutex, time};
+use tokio::{
+    sync::{Mutex, watch},
+    time,
+};
 
 use crate::{KeyStyle, TimerSettings, timer_key::TimerKey};
 
@@ -17,6 +20,7 @@ pub struct TimerAction<S, P = LocalTracking> {
     style: S,
     provider: Arc<P>,
     keys: Arc<Mutex<HashMap<String, TimerKey>>>,
+    activity: Option<watch::Sender<()>>,
 }
 
 pub struct LocalTracking;
@@ -44,6 +48,7 @@ impl<S: Clone, P> Clone for TimerAction<S, P> {
             style: self.style.clone(),
             provider: Arc::clone(&self.provider),
             keys: Arc::clone(&self.keys),
+            activity: self.activity.clone(),
         }
     }
 }
@@ -120,6 +125,8 @@ impl<S: KeyStyle, P: TrackingProvider> Action for TimerAction<S, P> {
                 .clone()
                 .unwrap_or_else(|| "Focus".into());
             self.dispatch(&instance.instance_id, effect, description, now);
+        } else if let Some(activity) = &self.activity {
+            activity.send_replace(());
         }
         key.render(instance, &self.style, now).await
     }
@@ -137,12 +144,20 @@ impl<S: KeyStyle, P: TrackingProvider> TimerAction<S, P> {
             style,
             provider: Arc::new(provider),
             keys: Arc::default(),
+            activity: None,
         }
+    }
+
+    /// Signals a key press once any resulting tracking request has finished.
+    pub fn with_activity(mut self, activity: watch::Sender<()>) -> Self {
+        self.activity = Some(activity);
+        self
     }
 
     fn dispatch(&self, key_id: &str, effect: TrackingEffect, description: String, now: SystemTime) {
         let keys = Arc::clone(&self.keys);
         let provider = Arc::clone(&self.provider);
+        let activity = self.activity.clone();
         let key_id = key_id.to_owned();
         tokio::spawn(async move {
             match effect {
@@ -164,6 +179,9 @@ impl<S: KeyStyle, P: TrackingProvider> TimerAction<S, P> {
                         key.confirm_stop(entry, result.is_ok());
                     }
                 }
+            }
+            if let Some(activity) = activity {
+                activity.send_replace(());
             }
         });
     }
@@ -188,5 +206,77 @@ impl<S: KeyStyle, P: TrackingProvider> TimerAction<S, P> {
             }
             keys.retain(|_, key| !key.can_discard());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{KeyDisplay, TimerFace};
+    use tokio::sync::Notify;
+
+    struct TestStyle;
+
+    impl KeyStyle for TestStyle {
+        const UUID: &'static str = "test.timer";
+
+        fn display(&self, _: TimerFace) -> KeyDisplay {
+            unreachable!("this test does not render a key")
+        }
+    }
+
+    struct PendingStop {
+        entered: Arc<Notify>,
+        release: Arc<Notify>,
+    }
+
+    impl TrackingProvider for PendingStop {
+        type Error = Infallible;
+
+        async fn start(
+            &self,
+            _: ProjectId,
+            _: String,
+            _: SystemTime,
+        ) -> Result<EntryId, Self::Error> {
+            unreachable!("this test only stops an entry")
+        }
+
+        async fn stop(&self, _: &EntryId) -> Result<(), Self::Error> {
+            self.entered.notify_one();
+            self.release.notified().await;
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn timer_signals_refresh_after_the_provider_finishes_stopping() {
+        let (activity, mut refresh) = watch::channel(());
+        let entered = Arc::new(Notify::new());
+        let release = Arc::new(Notify::new());
+        let timer = TimerAction::with_provider(
+            TestStyle,
+            PendingStop {
+                entered: Arc::clone(&entered),
+                release: Arc::clone(&release),
+            },
+        )
+        .with_activity(activity);
+
+        timer.dispatch(
+            "test-key",
+            TrackingEffect::Stop(EntryId("test-entry".into())),
+            String::new(),
+            SystemTime::UNIX_EPOCH,
+        );
+        time::timeout(Duration::from_secs(1), entered.notified())
+            .await
+            .unwrap();
+        assert!(!refresh.has_changed().unwrap());
+        release.notify_one();
+        time::timeout(Duration::from_secs(1), refresh.changed())
+            .await
+            .unwrap()
+            .unwrap();
     }
 }

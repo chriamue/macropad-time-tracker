@@ -38,7 +38,7 @@ impl TogglTracker {
         })
     }
 
-    async fn token(&self) -> Result<String, TogglError> {
+    pub(super) async fn token(&self) -> Result<String, TogglError> {
         let read_token = Arc::clone(&self.read_token);
         tokio::task::spawn_blocking(move || read_token())
             .await
@@ -48,7 +48,7 @@ impl TogglTracker {
             .ok_or(TogglError::Token)
     }
 
-    fn request(&self, method: Method, path: &str, token: &str) -> RequestBuilder {
+    pub(super) fn request(&self, method: Method, path: &str, token: &str) -> RequestBuilder {
         self.client
             .request(method, format!("{API}{path}"))
             .bearer_auth(token)

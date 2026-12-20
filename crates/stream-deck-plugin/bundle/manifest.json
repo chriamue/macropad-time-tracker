@@ -2,6 +2,8 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "io.github.chriamue.macropad-time-tracker",
   "Name": "Macropad Time Tracker",
+  "Category": "Macropad Time Tracker",
+  "CategoryIcon": "images/project-timer-category",
   "Author": "Christian M",
   "Description": "A configurable focus timer for a Stream Deck key.",
   "Version": "0.1.0.0",

@@ -29,6 +29,12 @@ Save your Focus API token in macOS Keychain and enter the project's `organizatio
 
 Pressing the key starts a Toggl entry. A second press or countdown expiry stops it. If the key shows **Retry stop**, press it again.
 
+### Toggl Today
+
+Add **Toggl Today** to a key. Choose **My time** to show today's completed time across your Focus workspaces, or choose **Workspace time** and enter its numeric **Workspace ID** (for example, `456`). Workspace totals include the entries your account can see in reports. Both modes use the same Keychain token as **Toggl Focus Timer**. [Find the workspace ID](macropad-workspace/Toggl%20Focus.md#3-find-the-organization-workspace-and-project-ids) · [Focus reports](https://engineering.toggl.com/docs/focus/api/reports/)
+
+The key displays hours and minutes. Set **Refresh interval (minutes)** to change how often it updates while visible. The default is 15 minutes. Pressing any **Macropad Time Tracker** key refreshes the total, including after a Toggl stop completes. Pressing **My time** also opens the Toggl web app.
+
 ## Development
 
 Development requires stable Rust. The [justfile](justfile) defines the build and test commands as recipes.

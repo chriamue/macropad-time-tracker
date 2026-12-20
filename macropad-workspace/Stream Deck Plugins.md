@@ -26,3 +26,5 @@ The development bundle targets macOS 13 or later with Stream Deck 7.1 or later. 
 The default bundle declares **Focus Timer** with a separate session for each key instance. OpenAction handles key presses, visibility changes, and setting updates. The adapter sends title, image, and state updates to Stream Deck. Duration changes apply to the next session.
 
 `just install` enables **Toggl Focus Timer** by default. The action uses the title and duration settings and accepts numeric IDs in `organization/workspace/project` format. [[Toggl Focus]] describes authentication and time entry operations.
+
+The same build adds **Toggl Today**. **My time** sums completed entries across the signed-in user's Focus workspaces. **Workspace time** uses the numeric workspace ID and includes entries visible to that account in Focus reports. **Refresh interval (minutes)** sets the update cadence for each visible key and defaults to 15. The key also refreshes on appearance and on presses of any Macropad Time Tracker key. A timer key signals the refresh after its tracking request completes. Pressing **My time** also opens the Toggl web app.

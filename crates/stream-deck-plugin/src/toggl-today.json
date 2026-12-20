@@ -1,0 +1,13 @@
+{
+  "UUID": "io.github.chriamue.macropad-time-tracker.toggl-today",
+  "Name": "Toggl Today",
+  "Tooltip": "Show today's tracked time. Press My time to open Toggl, or Workspace time to refresh.",
+  "Icon": "images/toggl-focus-action",
+  "Controllers": ["Keypad"],
+  "PropertyInspectorPath": "today-inspector.html",
+  "SupportedInMultiActions": false,
+  "UserTitleEnabled": false,
+  "States": [
+    { "Image": "images/toggl-focus-key", "Title": "Today", "TitleAlignment": "bottom" }
+  ]
+}
