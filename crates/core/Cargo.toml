@@ -1,0 +1,10 @@
+[package]
+name = "macropad-time-tracker-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+state-machines.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
