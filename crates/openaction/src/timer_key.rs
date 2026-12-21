@@ -20,11 +20,14 @@ pub(crate) struct TimerKey {
     focus_title: Option<String>,
     focus_image: Option<Arc<str>>,
     shown_focus_image: Option<(u16, Arc<str>)>,
+    focus_elapsed: bool,
+    alert_muted: bool,
 }
 
 impl TimerKey {
     pub(crate) fn configure(&mut self, style: &impl KeyStyle, settings: &TimerSettings) {
         self.focus_title.clone_from(&settings.focus_title);
+        self.alert_muted = !settings.alert_sound;
         if self.focus_background != settings.focus_background
             || self.focus_background_image != settings.focus_background_image
         {
@@ -110,6 +113,11 @@ impl TimerKey {
         }
     }
 
+    /// Returns `true` once after the focus time ran out, unless the alert sound is off.
+    pub(crate) fn take_alert_sound(&mut self) -> bool {
+        std::mem::take(&mut self.focus_elapsed) && !self.alert_muted
+    }
+
     pub(crate) fn advance(&mut self, now: SystemTime) -> Option<TrackingEffect> {
         let event = match self.session.state() {
             SessionState::Running {
@@ -131,6 +139,7 @@ impl TimerKey {
             },
             _ => return None,
         };
+        self.focus_elapsed |= matches!(event, SessionEvent::TimerElapsed { .. });
         self.apply(event)
     }
 
@@ -230,6 +239,8 @@ mod tests {
             key.advance(expiry),
             Some(TrackingEffect::Stop(entry.clone()))
         );
+        assert!(key.take_alert_sound());
+        assert!(!key.take_alert_sound());
         assert_eq!(key.press(expiry, "key", &settings), None);
 
         key.confirm_stop(entry.clone(), false);
@@ -241,5 +252,37 @@ mod tests {
         key.confirm_stop(entry, true);
 
         assert!(matches!(key.session.state(), SessionState::Alerting { .. }));
+    }
+
+    #[test]
+    fn disabled_alert_sound_stays_silent_when_time_runs_out() {
+        let mut key = TimerKey::default();
+        let settings: TimerSettings = serde_json::from_str(r#"{"alertSound":false}"#).unwrap();
+        let started_at = SystemTime::UNIX_EPOCH;
+        key.configure(&NoStyle, &settings);
+
+        key.press(started_at, "key", &settings);
+        key.confirm_start(Some(EntryId("entry".into())), started_at);
+        assert!(
+            key.advance(started_at + settings.focus_duration())
+                .is_some()
+        );
+        assert!(!key.take_alert_sound());
+    }
+
+    #[test]
+    fn alert_sound_is_on_by_default() {
+        let settings: TimerSettings = serde_json::from_str("{}").unwrap();
+        assert!(settings.alert_sound);
+    }
+
+    struct NoStyle;
+
+    impl KeyStyle for NoStyle {
+        const UUID: &'static str = "test.timer";
+
+        fn display(&self, _: TimerFace) -> KeyDisplay {
+            unreachable!("this test does not render a key")
+        }
     }
 }

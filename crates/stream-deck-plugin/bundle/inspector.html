@@ -26,6 +26,9 @@
     <label>Alert duration (seconds)
       <input id="alertSeconds" type="number" min="1" max="60" step="1" value="3" required>
     </label>
+    <label>Play sound when time is over
+      <input id="alertSound" type="checkbox" checked>
+    </label>
     <label id="togglProjectField" hidden>Toggl project
       <input id="trackingProject" type="text" placeholder="123/456/789" aria-describedby="togglHint">
     </label>
@@ -68,6 +71,7 @@
       const title = document.getElementById("focusTitle");
       const focus = document.getElementById("focusDuration");
       const alert = document.getElementById("alertSeconds");
+      const alertSound = document.getElementById("alertSound");
       const background = document.getElementById("focusBackground");
       const project = document.getElementById("trackingProject");
       const chooseImage = document.getElementById("chooseImage");
@@ -77,6 +81,7 @@
       let backgroundRequest = null;
       focus.value = formatFocusDuration(payload?.settings?.focusSeconds);
       alert.value = payload?.settings?.alertSeconds ?? 3;
+      alertSound.checked = payload?.settings?.alertSound ?? true;
       background.value = payload?.settings?.focusBackground ?? "#453930";
       title.value = payload?.settings?.focusTitle ?? "";
       title.placeholder = isToggl ? "Toggl" : "Focus";
@@ -108,6 +113,7 @@
           payload: {
             focusSeconds,
             alertSeconds: alert.valueAsNumber,
+            alertSound: alertSound.checked,
             focusBackground: background.value,
             focusBackgroundImage: image,
             focusTitle: title.value.trim() || null,

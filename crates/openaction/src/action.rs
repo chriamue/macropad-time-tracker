@@ -119,7 +119,11 @@ impl<S: KeyStyle, P: TrackingProvider> Action for TimerAction<S, P> {
         let key = keys.entry(instance.instance_id.clone()).or_default();
         let now = SystemTime::now();
         key.configure(&self.style, settings);
-        if let Some(effect) = key.press(now, &instance.instance_id, settings) {
+        let effect = key.press(now, &instance.instance_id, settings);
+        if key.take_alert_sound() {
+            self.style.play_alert_sound();
+        }
+        if let Some(effect) = effect {
             let description = settings
                 .focus_title
                 .clone()
@@ -197,6 +201,9 @@ impl<S: KeyStyle, P: TrackingProvider> TimerAction<S, P> {
             for (id, key) in keys.iter_mut() {
                 if let Some(effect) = key.advance(now) {
                     self.dispatch(id, effect, String::new(), now);
+                }
+                if key.take_alert_sound() {
+                    self.style.play_alert_sound();
                 }
                 if let Some(instance) = get_instance(id.clone()).await {
                     key.render(&instance, &self.style, now).await?;

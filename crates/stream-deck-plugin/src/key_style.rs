@@ -14,6 +14,10 @@ impl KeyStyle for StreamDeckKey {
         crate::image_picker::choose_background()
     }
 
+    fn play_alert_sound(&self) {
+        crate::alert_sound::play();
+    }
+
     fn display(&self, face: TimerFace) -> KeyDisplay {
         let (title, state) = match face {
             TimerFace::Idle => ("Focus".into(), 0),
@@ -49,6 +53,10 @@ impl KeyStyle for TogglKey {
 
     fn choose_focus_background() -> Result<Option<String>, &'static str> {
         crate::image_picker::choose_background()
+    }
+
+    fn play_alert_sound(&self) {
+        crate::alert_sound::play();
     }
 
     fn display(&self, face: TimerFace) -> KeyDisplay {

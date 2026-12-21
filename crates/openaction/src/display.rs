@@ -11,6 +11,9 @@ pub trait KeyStyle: Send + Sync + 'static {
         None
     }
 
+    /// Plays a short sound when the focus time is over. Must not block.
+    fn play_alert_sound(&self) {}
+
     /// Opens the host file picker and returns a prepared background, or `None` on cancellation.
     fn choose_focus_background() -> Result<Option<String>, &'static str> {
         Err("Image selection is unavailable on this host.")
