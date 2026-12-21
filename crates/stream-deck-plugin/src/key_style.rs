@@ -42,6 +42,15 @@ pub(crate) struct TogglKey;
 impl KeyStyle for TogglKey {
     const UUID: &'static str = "io.github.chriamue.macropad-time-tracker.toggl-timer";
 
+    /// Uses a custom icon only when one is chosen, so the default Toggl artwork stays otherwise.
+    fn focus_image(&self, _color: Option<&str>, image: Option<&str>) -> Option<String> {
+        crate::key_image::focus_image(None, Some(image?))
+    }
+
+    fn choose_focus_background() -> Result<Option<String>, &'static str> {
+        crate::image_picker::choose_background()
+    }
+
     fn display(&self, face: TimerFace) -> KeyDisplay {
         if matches!(face, TimerFace::Idle) {
             return KeyDisplay {

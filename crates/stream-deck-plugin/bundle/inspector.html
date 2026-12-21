@@ -31,10 +31,10 @@
     </label>
     <p id="togglHint" class="hint" hidden>Enter organization/workspace/project IDs with no spaces. The Focus API token is read from macOS Keychain.</p>
     <div class="background-fields" id="backgroundFields">
-      <label>Focus background
+      <label id="backgroundColorField">Focus background
         <input id="focusBackground" type="color" value="#453930">
       </label>
-      <div>Background image</div>
+      <div id="imageLabel">Background image</div>
       <div class="image-buttons">
         <button id="chooseImage" type="button" aria-describedby="imageStatus">Choose image…</button>
         <button id="removeImage" type="button" disabled>Remove image</button>
@@ -83,7 +83,8 @@
       project.value = payload?.settings?.trackingProject ?? "";
       document.getElementById("togglProjectField").hidden = !isToggl;
       document.getElementById("togglHint").hidden = !isToggl;
-      document.getElementById("backgroundFields").hidden = isToggl;
+      document.getElementById("backgroundColorField").hidden = isToggl;
+      document.getElementById("imageLabel").textContent = isToggl ? "Custom icon" : "Background image";
 
       const socket = new WebSocket(`ws://127.0.0.1:${port}`);
       function showImageStatus() {
